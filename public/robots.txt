@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://saifahmad-crypto.github.io/PyConcept_Web/sitemap.xml
+Sitemap: https://pyversesaif.vercel.app/sitemap.xml
