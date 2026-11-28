@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2,json}'],
-          globIgnores: ['**/vendor-three*.js', '**/*3D*.js', '**/*three*.js', '**/pyodide*'],
+          globIgnores: ['**/vendor-three*.js', '**/vendor-r3f*.js', '**/vendor-troika*.js', '**/*3D*.js', '**/*three*.js', '**/pyodide*'],
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /generativelanguage\.googleapis\.com/],
           runtimeCaching: [
@@ -155,8 +155,17 @@ export default defineConfig(({ mode }) => {
               return 'data-curriculum';
             }
             if (id.includes('node_modules')) {
-              if (id.includes('three') || id.includes('@react-three')) {
-                return 'vendor-three';
+              if (id.includes('three-stdlib')) {
+                return 'vendor-three-stdlib';
+              }
+              if (id.includes('troika')) {
+                return 'vendor-troika';
+              }
+              if (id.includes('@react-three')) {
+                return 'vendor-r3f';
+              }
+              if (id.includes('/three/') || id.includes('\\three\\')) {
+                return 'vendor-three-core';
               }
               if (id.includes('react') || id.includes('react-dom')) {
                 return 'vendor-react';
