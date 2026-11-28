@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import {
   GamesHubTabId,
@@ -17,6 +17,8 @@ import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { parseVerificationFromUrl } from './utils/certificateSecurity';
 import { PublicProfileModal, parseProfileCodeFromUrl } from './components/PublicProfileModal';
 import { fetchPublicAnnouncement, SiteAnnouncement } from './utils/adminClient';
+import { LevelUpModal } from './components/LevelUpModal';
+import { getLearnerLevel } from './data/ecosystemData';
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./components/HomePage').then((m) => ({ default: m.HomePage })));
@@ -66,6 +68,7 @@ export default function App() {
   });
   const [announcement, setAnnouncement] = useState<SiteAnnouncement | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [levelUpData, setLevelUpData] = useState<{ level: number; title: string; xp: number } | null>(null);
 
   useEffect(() => {
     fetchPublicAnnouncement().then((ann) => {
@@ -101,6 +104,20 @@ export default function App() {
     saveLessonNote,
     deleteLessonNote,
   } = useProgress();
+
+  const prevLevelRef = useRef<number>(getLearnerLevel(progress.xp).current.level);
+
+  useEffect(() => {
+    const info = getLearnerLevel(progress.xp);
+    if (info.current.level > prevLevelRef.current) {
+      setLevelUpData({
+        level: info.current.level,
+        title: info.current.title,
+        xp: progress.xp,
+      });
+    }
+    prevLevelRef.current = info.current.level;
+  }, [progress.xp]);
 
   // Global keyboard shortcut Ctrl+K / Cmd+K for PyVerse Search
   useEffect(() => {
@@ -477,6 +494,11 @@ export default function App() {
             }}
           />
         )}
+
+        <LevelUpModal
+          levelInfo={levelUpData}
+          onClose={() => setLevelUpData(null)}
+        />
       </div>
     </MotionConfig>
   );
