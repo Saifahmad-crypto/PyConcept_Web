@@ -50,6 +50,7 @@ export type RevisionTabId =
   | 'flashcards'
   | 'arena'
   | 'quizzes'
+  | 'weak-spots'
   | 'visual-notes';
 
 export type StudioTabId = 'sandbox' | 'challenges';

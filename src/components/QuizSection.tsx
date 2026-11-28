@@ -17,6 +17,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
+import { recordMissedQuestionId } from '../utils/weakSpots';
 import { QUIZ_QUESTIONS } from '../data/curriculumData';
 import { QuizScoreRecord, TopicId, QuizDifficulty } from '../types';
 import { CodeBlock } from './CodeBlock';
@@ -123,6 +124,7 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
       sounds.playCorrect();
     } else {
       sounds.playIncorrect();
+      recordMissedQuestionId(currentQ.id);
     }
     const nextScore = isRight ? score + 1 : score;
     setSubmitted(true);

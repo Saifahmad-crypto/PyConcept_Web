@@ -15,10 +15,20 @@ import {
   Sparkles,
   Square,
   Loader2,
+  StepForward,
+  ChevronLeft,
+  ChevronRight,
+  Terminal,
 } from 'lucide-react';
 import { PLAYGROUND_EXAMPLES } from '../data/curriculumData';
 import { SavedSnippet } from '../types';
-import { runPythonCode, PythonRunResult } from '../utils/pythonEngine';
+import {
+  runPythonCode,
+  PythonRunResult,
+  tracePythonCode,
+  PythonTraceStep,
+  formatPyLiteral,
+} from '../utils/pythonEngine';
 import { pyodideService, PyodideProgressStatus } from '../workers/pyodideRunner';
 import { CodeExplainerModal } from './studio/CodeExplainerModal';
 import { sounds } from '../utils/soundEffects';
@@ -159,6 +169,14 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
   const [pyodideMsg, setPyodideMsg] = useState<string>('');
   const [isRunning, setIsRunning] = useState(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'output'>('editor');
+  const [dryRunOpen, setDryRunOpen] = useState(false);
+  const [drySteps, setDrySteps] = useState<PythonTraceStep[]>([]);
+  const [dryStepIdx, setDryStepIdx] = useState(0);
+  const [dryError, setDryError] = useState<string | null>(null);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptList, setPromptList] = useState<string[]>([]);
+  const [promptValues, setPromptValues] = useState<string[]>([]);
+  const [promptCurrentInput, setPromptCurrentInput] = useState('');
   const preRef = useRef<HTMLPreElement | null>(null);
 
   useEffect(() => {
@@ -204,12 +222,21 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
     setResult(runPythonCode(found.code, stdinText.split('\n')));
   };
 
-  const handleRun = async () => {
+  const extractInputPrompts = (src: string): string[] => {
+    const prompts: string[] = [];
+    const regex = /input\s*\(\s*(?:(['"])(.*?)\1)?\s*\)/g;
+    let m: RegExpExecArray | null;
+    while ((m = regex.exec(src)) !== null) {
+      prompts.push(m[2] || `Enter value #${prompts.length + 1}:`);
+    }
+    return prompts;
+  };
+
+  const executeWithStdin = async (stdinLines: string[]) => {
     onRecordSandboxRun?.();
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setMobileTab('output');
     }
-    const stdinLines = stdinText.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
 
     if (runtimeMode === 'real') {
       setIsRunning(true);
@@ -255,13 +282,62 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
       return;
     }
 
-    const runRes = runPythonCode(code, stdinText.split('\n'));
+    const runRes = runPythonCode(code, stdinLines);
     if (runRes.success) {
       sounds.playCorrect();
     } else {
       sounds.playIncorrect();
     }
     setResult(runRes);
+  };
+
+  const handleRun = async () => {
+    const stdinLines = stdinText.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+    const detected = extractInputPrompts(code);
+    if (detected.length > 0 && stdinLines.length === 0) {
+      setPromptList(detected);
+      setPromptValues([]);
+      setPromptCurrentInput('');
+      setPromptOpen(true);
+      return;
+    }
+    await executeWithStdin(stdinLines);
+  };
+
+  const handleStartInteractiveInput = () => {
+    const detected = extractInputPrompts(code);
+    if (detected.length === 0) return;
+    setPromptList(detected);
+    setPromptValues([]);
+    setPromptCurrentInput('');
+    setPromptOpen(true);
+  };
+
+  const handleSubmitPromptStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextVals = [...promptValues, promptCurrentInput];
+    setPromptCurrentInput('');
+    if (nextVals.length < promptList.length) {
+      setPromptValues(nextVals);
+    } else {
+      setPromptOpen(false);
+      setStdinText(nextVals.join('\n'));
+      await executeWithStdin(nextVals);
+    }
+  };
+
+  const handleDryRun = () => {
+    sounds.playClick();
+    const trace = tracePythonCode(code);
+    setDryRunOpen(true);
+    setDryStepIdx(0);
+    if (trace.success) {
+      setDrySteps(trace.steps);
+      setDryError(null);
+    } else {
+      setDrySteps(trace.steps);
+      setDryError(trace.error ? `${trace.error.type} (Line ${trace.error.line}): ${trace.error.message}` : 'Trace error');
+    }
   };
 
   const handleStop = () => {
@@ -416,6 +492,24 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               Run Code
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleDryRun}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 font-display text-xs font-semibold text-amber-700 dark:text-amber-300 shadow-sm transition-all hover:bg-amber-500 hover:text-white whitespace-nowrap"
+          >
+            <StepForward className="h-3.5 w-3.5" aria-hidden="true" />
+            Step Dry Run
+          </button>
+          {usesInput && (
+            <button
+              type="button"
+              onClick={handleStartInteractiveInput}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 font-display text-xs font-semibold text-emerald-700 dark:text-emerald-300 shadow-sm transition-all hover:bg-emerald-500 hover:text-white whitespace-nowrap"
+            >
+              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+              Interactive input()
             </button>
           )}
           <button
@@ -688,6 +782,149 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Step-by-Step Dry Run Panel */}
+      {dryRunOpen && (
+        <div className="mt-5 rounded-2xl border border-amber-500/40 bg-white dark:bg-[#1a0808] p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DFDF] dark:border-[#2f1515] pb-3">
+            <div>
+              <h4 className="font-display text-sm font-bold text-[#100303] dark:text-white flex items-center gap-2">
+                <StepForward className="h-4 w-4 text-amber-500" />
+                Step-by-Step Dry Run Tracer
+              </h4>
+              <p className="text-xs text-[#8A8585]">
+                Har line execute hote waqt variables aur console output live dekhein
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={dryStepIdx <= 0}
+                onClick={() => {
+                  sounds.playClick();
+                  setDryStepIdx((i) => Math.max(0, i - 1));
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E5DFDF] dark:border-[#3a1a1a] px-3 py-1.5 text-xs font-semibold text-[#100303] dark:text-white disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Prev
+              </button>
+              <span className="font-mono text-xs font-bold text-[#E10906]">
+                {drySteps.length > 0 ? `Step ${dryStepIdx + 1} / ${drySteps.length}` : '0 Steps'}
+              </span>
+              <button
+                type="button"
+                disabled={dryStepIdx >= drySteps.length - 1}
+                onClick={() => {
+                  sounds.playClick();
+                  setDryStepIdx((i) => Math.min(drySteps.length - 1, i + 1));
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#E10906] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDryRunOpen(false)}
+                className="ml-2 text-xs text-[#8A8585] hover:text-[#100303] dark:hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          {dryError && (
+            <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 font-mono text-xs text-rose-500">
+              {dryError}
+            </div>
+          )}
+
+          {drySteps[dryStepIdx] && (
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="rounded-xl border border-[#E5DFDF] dark:border-[#2f1515] bg-[#FBF5F9] dark:bg-[#0f0303] p-3.5">
+                <div className="font-mono text-[10px] font-bold uppercase text-[#E10906]">
+                  Executing Line {drySteps[dryStepIdx].line} • {drySteps[dryStepIdx].statusLabel}
+                </div>
+                <pre className="mt-2 overflow-x-auto font-mono text-xs font-semibold text-[#100303] dark:text-amber-300">
+                  {drySteps[dryStepIdx].codeLine || '(empty)'}
+                </pre>
+              </div>
+
+              <div className="rounded-xl border border-[#E5DFDF] dark:border-[#2f1515] bg-[#FBF5F9] dark:bg-[#0f0303] p-3.5">
+                <div className="font-mono text-[10px] font-bold uppercase text-[#8A8585]">
+                  Live Variables Memory
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {Object.keys(drySteps[dryStepIdx].variables).length === 0 ? (
+                    <span className="font-mono text-xs text-[#8A8585]">No variables yet</span>
+                  ) : (
+                    Object.entries(drySteps[dryStepIdx].variables).map(([k, v]) => (
+                      <span
+                        key={k}
+                        className="rounded-lg border border-[#E5DFDF] dark:border-[#3a1a1a] bg-white dark:bg-[#1a0808] px-2.5 py-1 font-mono text-xs text-[#100303] dark:text-emerald-300"
+                      >
+                        {k} = {formatPyLiteral(v)}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#E5DFDF] dark:border-[#2f1515] bg-[#090101] p-3.5">
+                <div className="font-mono text-[10px] font-bold uppercase text-[#8A8585]">
+                  Output So Far
+                </div>
+                <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-emerald-300">
+                  {drySteps[dryStepIdx].outputLines.length > 0
+                    ? drySteps[dryStepIdx].outputLines.join('\n')
+                    : '(no output yet)'}
+                </pre>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Interactive input() Terminal Prompt Modal */}
+      {promptOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-[#3A1D1D] bg-[#120405] p-6 text-white shadow-2xl">
+            <div className="flex items-center gap-2 font-mono text-xs text-emerald-400">
+              <Terminal className="h-4 w-4" />
+              INTERACTIVE PYTHON INPUT ({promptValues.length + 1} / {promptList.length})
+            </div>
+            <p className="mt-3 font-mono text-sm font-semibold text-white">
+              {promptList[promptValues.length]}
+            </p>
+            <form onSubmit={handleSubmitPromptStep} className="mt-4 space-y-3">
+              <input
+                type="text"
+                autoFocus
+                value={promptCurrentInput}
+                onChange={(e) => setPromptCurrentInput(e.target.value)}
+                placeholder="Type your input value..."
+                className="w-full rounded-xl border border-[#3a1a1a] bg-[#090101] px-3.5 py-2.5 font-mono text-sm text-white focus:border-[#E10906] focus:outline-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPromptOpen(false)}
+                  className="rounded-xl border border-[#3a1a1a] px-4 py-2 text-xs text-[#9a8585] hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#E10906] px-4 py-2 text-xs font-semibold text-white hover:bg-[#c40805]"
+                >
+                  {promptValues.length + 1 < promptList.length ? 'Next Input' : 'Run Program'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <CodeExplainerModal
         code={code}

@@ -9,6 +9,7 @@ import {
   Flame,
   RefreshCw,
   Medal,
+  Share2,
 } from 'lucide-react';
 import { LearningProgress } from '../types';
 import {
@@ -41,6 +42,7 @@ export const CloudSyncAndLeaderboard: React.FC<CloudSyncAndLeaderboardProps> = (
   const [syncStatus, setSyncStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [syncLoading, setSyncLoading] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [profileCopied, setProfileCopied] = useState<boolean>(false);
 
   const [playerName, setPlayerName] = useState<string>(() => getSavedPlayerName() || '');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -129,6 +131,19 @@ export const CloudSyncAndLeaderboard: React.FC<CloudSyncAndLeaderboardProps> = (
     }
   };
 
+  const handleCopyProfileLink = async () => {
+    if (!syncCode) return;
+    const url = `https://saifahmad-crypto.github.io/PyConcept_Web/?profile=${encodeURIComponent(syncCode)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setProfileCopied(true);
+      sounds.playClick();
+      setTimeout(() => setProfileCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
   const handleSubmitLeaderboard = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = playerName.trim() || 'PyVerse Coder';
@@ -207,6 +222,17 @@ export const CloudSyncAndLeaderboard: React.FC<CloudSyncAndLeaderboardProps> = (
             <CloudUpload className="h-4 w-4" />
             {syncLoading ? 'Syncing...' : syncCode ? 'Update Cloud Backup' : 'Generate Sync Code & Save'}
           </button>
+
+          {syncCode && (
+            <button
+              type="button"
+              onClick={handleCopyProfileLink}
+              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E5DFDF] dark:border-[#3a1a1a] bg-white dark:bg-[#140607] px-4 py-2 text-xs font-semibold text-[#100303] dark:text-[#f0eaea] transition hover:border-[#E10906]"
+            >
+              {profileCopied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Share2 className="h-3.5 w-3.5 text-[#E10906]" />}
+              {profileCopied ? 'Public Profile Link Copied!' : 'Copy Public Profile Link'}
+            </button>
+          )}
         </div>
 
         <div className="mt-4">

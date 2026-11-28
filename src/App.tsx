@@ -15,6 +15,7 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { Navbar } from './components/Navbar';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { parseVerificationFromUrl } from './utils/certificateSecurity';
+import { PublicProfileModal, parseProfileCodeFromUrl } from './components/PublicProfileModal';
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./components/HomePage').then((m) => ({ default: m.HomePage })));
@@ -55,6 +56,9 @@ export default function App() {
     useState<TutorSimulatorContext | null>(null);
   const [verifyModalOpen, setVerifyModalOpen] = useState<boolean>(() => {
     return typeof window !== 'undefined' && parseVerificationFromUrl() !== null;
+  });
+  const [publicProfileCode, setPublicProfileCode] = useState<string | null>(() => {
+    return typeof window !== 'undefined' ? parseProfileCodeFromUrl() : null;
   });
 
   const {
@@ -419,6 +423,20 @@ export default function App() {
               }}
             />
           </Suspense>
+        )}
+
+        {publicProfileCode && (
+          <PublicProfileModal
+            profileCode={publicProfileCode}
+            onClose={() => {
+              setPublicProfileCode(null);
+              if (window.location.search.includes('profile=')) {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('profile');
+                window.history.replaceState({}, '', url.toString());
+              }
+            }}
+          />
         )}
       </div>
     </MotionConfig>

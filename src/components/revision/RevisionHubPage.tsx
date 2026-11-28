@@ -13,7 +13,9 @@ import {
   RotateCw,
   CheckCircle2,
   XCircle,
+  Target,
 } from 'lucide-react';
+import { WeakSpotsPanel } from './WeakSpotsPanel';
 import {
   QuizScoreRecord,
   RevisionTabId,
@@ -48,6 +50,7 @@ const REVISION_TABS: Array<{
   { id: 'flashcards', label: 'Flashcards', icon: Layers },
   { id: 'arena', label: 'Revision Arena', icon: Zap },
   { id: 'quizzes', label: 'Topic Quizzes', icon: HelpCircle },
+  { id: 'weak-spots', label: 'Fix Weak Spots', icon: Target },
   { id: 'visual-notes', label: 'Visual Notes', icon: GitBranch },
 ];
 
@@ -598,6 +601,10 @@ export const RevisionHubPage: React.FC<RevisionHubPageProps> = ({
 
           <LoopTimelineStepper />
         </div>
+      )}
+
+      {activeTab === 'weak-spots' && (
+        <WeakSpotsPanel quizScores={quizScores} onOpenInStudio={onOpenInStudio} />
       )}
     </div>
   );
