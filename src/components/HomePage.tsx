@@ -53,6 +53,7 @@ import { DailyQuestCard } from './DailyQuestCard';
 import { PyVerseLogo } from './PyVerseLogo';
 import { FEEDBACK_FORM_URL } from '../config';
 import { HeroVisual } from './HeroVisual';
+import { SkillOnboardingModal } from './SkillOnboardingModal';
 
 interface HomePageProps {
   progress: LearningProgress;
@@ -140,6 +141,17 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [previewResult, setPreviewResult] = useState(() =>
     runPythonCode(PLAYGROUND_SNIPPETS[0].code)
   );
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
+    try {
+      return (
+        progress.xp === 0 &&
+        progress.completedLessons.length === 0 &&
+        localStorage.getItem('pyverse_onboarded_v1') !== '1'
+      );
+    } catch {
+      return false;
+    }
+  });
 
   const allLessons = [
     ...TOPIC_BASICS_LESSONS,
@@ -259,6 +271,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   <Compass className="h-4 w-4 text-[#E10906]" aria-hidden="true" />
                   {t(lang, 'home.hero.ctaLearn')}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOnboardingOpen(true)}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#3A2222] bg-[#140707] px-4 py-3 font-display text-sm font-semibold text-[#CFC8C8] transition-colors hover:border-[#E10906] hover:text-white whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E10906]"
+                >
+                  <Sparkles className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                  30s Skill Check
                 </button>
               </div>
 
@@ -1229,6 +1250,12 @@ export const HomePage: React.FC<HomePageProps> = ({
           </footer>
         </div>
       </section>
+
+      <SkillOnboardingModal
+        open={onboardingOpen}
+        onClose={() => setOnboardingOpen(false)}
+        onSelectTopic={onOpenTopic}
+      />
     </div>
   );
 };

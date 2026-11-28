@@ -4,6 +4,44 @@ export interface Env {
   ALLOWED_ORIGIN?: string;
   RATE_LIMIT_MAX?: string;
   RATE_LIMIT_WINDOW_MS?: string;
+  PYVERSE_DATA?: KVNamespace;
+}
+
+interface LeaderboardEntry {
+  playerId: string;
+  name: string;
+  xp: number;
+  streak: number;
+  lessonsDone: number;
+  levelTitle: string;
+  updatedAt: string;
+}
+
+function getISOWeekKey(date = new Date()): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function generateSyncCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const part = (len: number) => {
+    let out = '';
+    const bytes = new Uint8Array(len);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < len; i++) {
+      out += chars[bytes[i] % chars.length];
+    }
+    return out;
+  };
+  return `PV-${part(4)}-${part(4)}`;
+}
+
+function normalizeSyncCode(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
 }
 
 const FALLBACK_MODELS = [
@@ -119,11 +157,134 @@ export default {
           {
             configured: Boolean(env.GEMINI_API_KEY),
             model: env.GEMINI_MODEL || FALLBACK_MODELS[0],
+            kvConnected: Boolean(env.PYVERSE_DATA),
           },
           200,
           request,
           env
         );
+      }
+
+      // ── Cloud Sync Endpoints (KV-backed cross-device backup) ────────────────
+      if (path === '/api/sync/save' && request.method === 'POST') {
+        if (!env.PYVERSE_DATA) {
+          return jsonResponse({ message: 'Cloud storage is not bound.' }, 503, request, env);
+        }
+        const rawText = await request.text();
+        if (rawText.length > 250_000) {
+          return jsonResponse({ message: 'Payload too large (max 250KB).' }, 413, request, env);
+        }
+        const body = JSON.parse(rawText) as {
+          syncCode?: string;
+          displayName?: string;
+          progress?: Record<string, unknown>;
+        };
+        if (!body.progress || typeof body.progress !== 'object') {
+          return jsonResponse({ message: 'Valid progress object is required.' }, 400, request, env);
+        }
+        const code = body.syncCode && normalizeSyncCode(body.syncCode).length >= 6
+          ? normalizeSyncCode(body.syncCode)
+          : generateSyncCode();
+
+        const record = {
+          syncCode: code,
+          displayName: String(body.displayName || 'PyVerse Learner').trim().slice(0, 24),
+          progress: body.progress,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await env.PYVERSE_DATA.put(`sync:${code}`, JSON.stringify(record));
+        return jsonResponse(
+          { syncCode: code, updatedAt: record.updatedAt },
+          200,
+          request,
+          env
+        );
+      }
+
+      if (path === '/api/sync/load' && request.method === 'GET') {
+        if (!env.PYVERSE_DATA) {
+          return jsonResponse({ message: 'Cloud storage is not bound.' }, 503, request, env);
+        }
+        const rawCode = url.searchParams.get('code') || '';
+        const code = normalizeSyncCode(rawCode);
+        if (code.length < 6) {
+          return jsonResponse({ message: 'Invalid sync code.' }, 400, request, env);
+        }
+        const stored = await env.PYVERSE_DATA.get(`sync:${code}`);
+        if (!stored) {
+          return jsonResponse({ message: 'No cloud backup found for this sync code.' }, 404, request, env);
+        }
+        return jsonResponse(JSON.parse(stored), 200, request, env);
+      }
+
+      // ── Weekly XP Leaderboard Endpoints ─────────────────────────────────────
+      if (path === '/api/leaderboard/top' && request.method === 'GET') {
+        if (!env.PYVERSE_DATA) {
+          return jsonResponse({ weekKey: getISOWeekKey(), entries: [] }, 200, request, env);
+        }
+        const weekKey = getISOWeekKey();
+        const raw = await env.PYVERSE_DATA.get(`lb:${weekKey}`);
+        const entries: LeaderboardEntry[] = raw ? (JSON.parse(raw) as LeaderboardEntry[]) : [];
+        return jsonResponse({ weekKey, entries: entries.slice(0, 25) }, 200, request, env);
+      }
+
+      if (path === '/api/leaderboard/submit' && request.method === 'POST') {
+        if (!env.PYVERSE_DATA) {
+          return jsonResponse({ message: 'Leaderboard storage is not bound.' }, 503, request, env);
+        }
+        const body = (await request.json()) as {
+          playerId?: string;
+          name?: string;
+          xp?: number;
+          streak?: number;
+          lessonsDone?: number;
+          levelTitle?: string;
+        };
+        const playerId = String(body.playerId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+        const cleanName = String(body.name || 'PyVerse Coder').replace(/[<>]/g, '').trim().slice(0, 24) || 'PyVerse Coder';
+        const xp = Math.max(0, Math.min(1_000_000, Math.floor(Number(body.xp || 0))));
+        const streak = Math.max(0, Math.min(3650, Math.floor(Number(body.streak || 0))));
+        const lessonsDone = Math.max(0, Math.min(500, Math.floor(Number(body.lessonsDone || 0))));
+        const levelTitle = String(body.levelTitle || 'Explorer').replace(/[<>]/g, '').trim().slice(0, 28);
+
+        if (!playerId) {
+          return jsonResponse({ message: 'playerId is required.' }, 400, request, env);
+        }
+
+        const weekKey = getISOWeekKey();
+        const kvKey = `lb:${weekKey}`;
+        const raw = await env.PYVERSE_DATA.get(kvKey);
+        const entries: LeaderboardEntry[] = raw ? (JSON.parse(raw) as LeaderboardEntry[]) : [];
+
+        const nextEntry: LeaderboardEntry = {
+          playerId,
+          name: cleanName,
+          xp,
+          streak,
+          lessonsDone,
+          levelTitle,
+          updatedAt: new Date().toISOString(),
+        };
+
+        const idx = entries.findIndex((e) => e.playerId === playerId);
+        if (idx >= 0) {
+          entries[idx] = nextEntry;
+        } else {
+          entries.push(nextEntry);
+        }
+
+        entries.sort((a, b) => {
+          if (b.xp !== a.xp) return b.xp - a.xp;
+          if (b.streak !== a.streak) return b.streak - a.streak;
+          return b.lessonsDone - a.lessonsDone;
+        });
+
+        const top50 = entries.slice(0, 50);
+        await env.PYVERSE_DATA.put(kvKey, JSON.stringify(top50), { expirationTtl: 60 * 60 * 24 * 35 });
+
+        const rank = top50.findIndex((e) => e.playerId === playerId) + 1;
+        return jsonResponse({ weekKey, rank: rank > 0 ? rank : null, entries: top50.slice(0, 25) }, 200, request, env);
       }
 
       if (!env.GEMINI_API_KEY) {

@@ -81,7 +81,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
   preferredMode: 'guided',
   fontSize: 'normal',
   reducedMotion: false,
-  soundEffects: false,
+  soundEffects: true,
 };
 
 const DEFAULT_PROGRESS: LearningProgress = {

@@ -28,7 +28,9 @@ class SoundManager {
   private isEnabled(): boolean {
     if (typeof window === 'undefined') return false;
     try {
-      const stored = localStorage.getItem('pyverse_learning_progress_v1');
+      const stored =
+        localStorage.getItem('pyverse_progress_v2') ||
+        localStorage.getItem('pyverse_learning_progress_v1');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed.preferences && typeof parsed.preferences.soundEffects === 'boolean') {
@@ -38,7 +40,7 @@ class SoundManager {
     } catch {
       // ignore
     }
-    return false;
+    return true;
   }
 
   /**

@@ -46,6 +46,7 @@ import { GAMES } from './MiniGames';
 import { VAULT_ROOMS } from './games/PythonEscapeRoom';
 import { computeStreakDays, getLocalDateKey } from '../hooks/useProgress';
 import { CertificateModal } from './CertificateModal';
+import { CloudSyncAndLeaderboard } from './CloudSyncAndLeaderboard';
 
 interface ProgressDashboardProps {
   progress: LearningProgress;
@@ -390,6 +391,13 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
           </button>
         </div>
       )}
+
+      <CloudSyncAndLeaderboard
+        progress={progress}
+        streakDays={streakDays}
+        levelTitle={levelInfo.current.title}
+        onImportProgress={onImportProgress}
+      />
 
       {/* XP, Level & Streak Hero Summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
