@@ -16,6 +16,7 @@ import { Navbar } from './components/Navbar';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { parseVerificationFromUrl } from './utils/certificateSecurity';
 import { PublicProfileModal, parseProfileCodeFromUrl } from './components/PublicProfileModal';
+import { fetchPublicAnnouncement, SiteAnnouncement } from './utils/adminClient';
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./components/HomePage').then((m) => ({ default: m.HomePage })));
@@ -28,6 +29,9 @@ const ProgressDashboard = lazy(() => import('./components/ProgressDashboard').th
 const CertificateVerificationModal = lazy(() => import('./components/CertificateVerificationModal').then((m) => ({ default: m.CertificateVerificationModal })));
 const AdaptiveTutorPage = lazy(() =>
   import('./components/tutor/AdaptiveTutorPage').then((m) => ({ default: m.AdaptiveTutorPage }))
+);
+const AdminPortalPage = lazy(() =>
+  import('./components/AdminPortalPage').then((m) => ({ default: m.AdminPortalPage }))
 );
 
 function PageFallback() {
@@ -60,6 +64,14 @@ export default function App() {
   const [publicProfileCode, setPublicProfileCode] = useState<string | null>(() => {
     return typeof window !== 'undefined' ? parseProfileCodeFromUrl() : null;
   });
+  const [announcement, setAnnouncement] = useState<SiteAnnouncement | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    fetchPublicAnnouncement().then((ann) => {
+      if (ann.enabled && ann.text) setAnnouncement(ann);
+    });
+  }, []);
 
   const {
     progress,
@@ -241,6 +253,27 @@ export default function App() {
           />
         )}
 
+        {announcement && announcement.enabled && announcement.text && !bannerDismissed && (
+          <div
+            className={`border-b px-4 py-2 text-center text-xs font-medium text-white ${
+              announcement.tone === 'emerald'
+                ? 'border-emerald-700 bg-emerald-600'
+                : announcement.tone === 'amber'
+                ? 'border-amber-700 bg-amber-600'
+                : 'border-[#B20705] bg-[#E10906]'
+            }`}
+          >
+            <span>{announcement.text}</span>
+            <button
+              type="button"
+              onClick={() => setBannerDismissed(true)}
+              className="ml-3 rounded bg-black/20 px-2 py-0.5 text-[10px] font-semibold hover:bg-black/30"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <main className="flex-1 bg-[#FBF5F9] dark:bg-[#0f0303]">
           <Suspense fallback={<PageFallback />}>
             <motion.div
@@ -393,6 +426,12 @@ export default function App() {
                   onOpenGamesTab={openGamesTab}
                   onOpenRevisionTab={openRevisionTab}
                 />
+              )}
+
+              {activeSection === 'admin' && (
+                <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+                  <AdminPortalPage />
+                </div>
               )}
             </motion.div>
           </Suspense>

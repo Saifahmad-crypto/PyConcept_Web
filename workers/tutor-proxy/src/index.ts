@@ -5,6 +5,77 @@ export interface Env {
   RATE_LIMIT_MAX?: string;
   RATE_LIMIT_WINDOW_MS?: string;
   PYVERSE_DATA?: KVNamespace;
+  ADMIN_PASSCODE?: string;
+  ADMIN_TOKEN_SECRET?: string;
+}
+
+const adminLoginBuckets = new Map<string, number[]>();
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(str: string): string {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  return atob(padded);
+}
+
+async function hmacSign(payloadB64: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64));
+  return toBase64Url(new Uint8Array(sig));
+}
+
+async function createAdminToken(secret: string): Promise<string> {
+  const payload = JSON.stringify({
+    role: 'admin',
+    exp: Date.now() + 24 * 60 * 60 * 1000,
+  });
+  const payloadB64 = toBase64Url(new TextEncoder().encode(payload));
+  const sig = await hmacSign(payloadB64, secret);
+  return `${payloadB64}.${sig}`;
+}
+
+async function verifyAdminToken(request: Request, env: Env): Promise<boolean> {
+  const secret = (env.ADMIN_TOKEN_SECRET || '').trim();
+  if (!secret) return false;
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return false;
+  const token = auth.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payloadB64, sig] = parts;
+  const expectedSig = await hmacSign(payloadB64, secret);
+  if (!timingSafeEqualStr(sig, expectedSig)) return false;
+  try {
+    const parsed = JSON.parse(fromBase64Url(payloadB64)) as { role?: string; exp?: number };
+    return parsed.role === 'admin' && typeof parsed.exp === 'number' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
 }
 
 interface LeaderboardEntry {
@@ -82,7 +153,7 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     Vary: 'Origin',
   };
 }
@@ -285,6 +356,154 @@ export default {
 
         const rank = top50.findIndex((e) => e.playerId === playerId) + 1;
         return jsonResponse({ weekKey, rank: rank > 0 ? rank : null, entries: top50.slice(0, 25) }, 200, request, env);
+      }
+
+      // ── Public Site Announcement Endpoint ───────────────────────────────────
+      if (path === '/api/site/announcement' && request.method === 'GET') {
+        if (!env.PYVERSE_DATA) {
+          return jsonResponse({ enabled: false, text: '' }, 200, request, env);
+        }
+        const raw = await env.PYVERSE_DATA.get('site:announcement');
+        if (!raw) {
+          return jsonResponse({ enabled: false, text: '' }, 200, request, env);
+        }
+        return jsonResponse(JSON.parse(raw), 200, request, env);
+      }
+
+      // ── Admin Portal Endpoints (HMAC Token Protected) ───────────────────────
+      if (path === '/api/admin/login' && request.method === 'POST') {
+        const passcode = (env.ADMIN_PASSCODE || '').trim();
+        const tokenSecret = (env.ADMIN_TOKEN_SECRET || '').trim();
+        if (!passcode || !tokenSecret) {
+          return jsonResponse({ message: 'Admin secrets are not configured on Worker.' }, 503, request, env);
+        }
+
+        const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+        const now = Date.now();
+        const prev = (adminLoginBuckets.get(ip) ?? []).filter((ts) => now - ts < 300_000);
+        if (prev.length >= 6) {
+          adminLoginBuckets.set(ip, prev);
+          return jsonResponse({ message: 'Too many login attempts. Try again in 5 minutes.' }, 429, request, env);
+        }
+
+        const body = (await request.json()) as { passcode?: string };
+        const inputCode = String(body.passcode || '').trim();
+        if (!timingSafeEqualStr(inputCode, passcode)) {
+          prev.push(now);
+          adminLoginBuckets.set(ip, prev);
+          return jsonResponse({ message: 'Invalid admin passcode.' }, 401, request, env);
+        }
+
+        const token = await createAdminToken(tokenSecret);
+        return jsonResponse({ token, expiresInHours: 24 }, 200, request, env);
+      }
+
+      if (path.startsWith('/api/admin/')) {
+        const isAuthed = await verifyAdminToken(request, env);
+        if (!isAuthed) {
+          return jsonResponse({ message: 'Unauthorized admin access.' }, 401, request, env);
+        }
+
+        if (path === '/api/admin/overview' && request.method === 'GET') {
+          const weekKey = getISOWeekKey();
+          const lbRaw = env.PYVERSE_DATA ? await env.PYVERSE_DATA.get(`lb:${weekKey}`) : null;
+          const leaderboard: LeaderboardEntry[] = lbRaw ? (JSON.parse(lbRaw) as LeaderboardEntry[]) : [];
+          const annRaw = env.PYVERSE_DATA ? await env.PYVERSE_DATA.get('site:announcement') : null;
+          const announcement = annRaw ? JSON.parse(annRaw) : { enabled: false, text: '', tone: 'crimson' };
+
+          let syncCount = 0;
+          const syncRecords: Array<{ syncCode: string; displayName: string; xp: number; updatedAt: string }> = [];
+          if (env.PYVERSE_DATA) {
+            const listRes = await env.PYVERSE_DATA.list({ prefix: 'sync:', limit: 100 });
+            syncCount = listRes.keys.length;
+            for (const k of listRes.keys.slice(0, 25)) {
+              const rawRec = await env.PYVERSE_DATA.get(k.name);
+              if (rawRec) {
+                try {
+                  const parsed = JSON.parse(rawRec) as {
+                    syncCode?: string;
+                    displayName?: string;
+                    updatedAt?: string;
+                    progress?: { xp?: number };
+                  };
+                  syncRecords.push({
+                    syncCode: parsed.syncCode || k.name.replace('sync:', ''),
+                    displayName: parsed.displayName || 'PyVerse Learner',
+                    xp: Number(parsed.progress?.xp || 0),
+                    updatedAt: parsed.updatedAt || '',
+                  });
+                } catch {
+                  // skip malformed
+                }
+              }
+            }
+          }
+
+          return jsonResponse(
+            {
+              health: {
+                geminiConfigured: Boolean(env.GEMINI_API_KEY),
+                model: env.GEMINI_MODEL || FALLBACK_MODELS[0],
+                kvConnected: Boolean(env.PYVERSE_DATA),
+              },
+              weekKey,
+              leaderboard,
+              announcement,
+              syncCount,
+              syncRecords,
+            },
+            200,
+            request,
+            env
+          );
+        }
+
+        if (path === '/api/admin/leaderboard/remove' && request.method === 'POST') {
+          if (!env.PYVERSE_DATA) {
+            return jsonResponse({ message: 'KV not bound.' }, 503, request, env);
+          }
+          const body = (await request.json()) as { playerId?: string };
+          const targetId = String(body.playerId || '').trim();
+          const weekKey = getISOWeekKey();
+          const kvKey = `lb:${weekKey}`;
+          const raw = await env.PYVERSE_DATA.get(kvKey);
+          const entries: LeaderboardEntry[] = raw ? (JSON.parse(raw) as LeaderboardEntry[]) : [];
+          const filtered = entries.filter((e) => e.playerId !== targetId);
+          await env.PYVERSE_DATA.put(kvKey, JSON.stringify(filtered), { expirationTtl: 60 * 60 * 24 * 35 });
+          return jsonResponse({ leaderboard: filtered }, 200, request, env);
+        }
+
+        if (path === '/api/admin/sync/delete' && request.method === 'POST') {
+          if (!env.PYVERSE_DATA) {
+            return jsonResponse({ message: 'KV not bound.' }, 503, request, env);
+          }
+          const body = (await request.json()) as { syncCode?: string };
+          const code = normalizeSyncCode(String(body.syncCode || ''));
+          if (code.length < 6) {
+            return jsonResponse({ message: 'Invalid syncCode.' }, 400, request, env);
+          }
+          await env.PYVERSE_DATA.delete(`sync:${code}`);
+          return jsonResponse({ deleted: code }, 200, request, env);
+        }
+
+        if (path === '/api/admin/announcement' && request.method === 'POST') {
+          if (!env.PYVERSE_DATA) {
+            return jsonResponse({ message: 'KV not bound.' }, 503, request, env);
+          }
+          const body = (await request.json()) as {
+            enabled?: boolean;
+            text?: string;
+            tone?: 'crimson' | 'emerald' | 'amber';
+          };
+          const record = {
+            enabled: Boolean(body.enabled),
+            text: String(body.text || '').replace(/[<>]/g, '').trim().slice(0, 180),
+            tone: body.tone === 'emerald' || body.tone === 'amber' ? body.tone : 'crimson',
+            updatedAt: new Date().toISOString(),
+          };
+          await env.PYVERSE_DATA.put('site:announcement', JSON.stringify(record));
+          return jsonResponse({ announcement: record }, 200, request, env);
+        }
       }
 
       if (!env.GEMINI_API_KEY) {

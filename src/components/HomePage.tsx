@@ -1245,6 +1245,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   {t(lang, 'footer.feedback')}
                 </a>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin')}
+                  title="Admin Portal"
+                  className="ml-2 text-xs text-[#6d5c5c] hover:text-[#E10906] transition-colors"
+                >
+                  Admin
+                </button>
               </div>
             </div>
           </footer>

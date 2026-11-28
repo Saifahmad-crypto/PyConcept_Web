@@ -8,6 +8,7 @@ export type SectionId =
   | 'tutor'
   | 'revision'
   | 'progress'
+  | 'admin'
   // Legacy aliases retained cleanly so all internal cross-links continue working seamlessly
   | 'simulators'
   | 'playground'

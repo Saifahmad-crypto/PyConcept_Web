@@ -11,6 +11,7 @@ const VALID_SECTIONS = new Set<SectionId>([
   'tutor',
   'revision',
   'progress',
+  'admin',
   'simulators',
   'playground',
   'challenges',
