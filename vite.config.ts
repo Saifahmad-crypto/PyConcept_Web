@@ -6,9 +6,10 @@ import path from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig(({ mode }) => {
-  // Support GitHub Pages base path /PyConcept_Web/ in production and CI
+  // Support GitHub Pages base path /PyConcept_Web/ and root / on Vercel
+  const isVercel = Boolean(process.env.VERCEL);
   const isProd = mode === 'production' || process.env.GITHUB_PAGES === 'true';
-  const base = isProd ? '/PyConcept_Web/' : '/';
+  const base = isVercel ? '/' : isProd ? '/PyConcept_Web/' : '/';
 
   return {
     base,

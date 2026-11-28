@@ -153,7 +153,10 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin') || '*';
   const configured = env.ALLOWED_ORIGIN || '*';
   const allowOrigin =
-    configured === '*' || origin === configured || origin.startsWith('http://localhost:')
+    configured === '*' ||
+    origin === configured ||
+    origin.startsWith('http://localhost:') ||
+    (origin.startsWith('https://') && origin.endsWith('.vercel.app'))
       ? origin
       : configured;
 
