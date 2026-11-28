@@ -11,6 +11,7 @@ import {
   Zap,
   MessageCircle,
 } from 'lucide-react';
+import { trackEvent } from '../utils/analytics';
 
 export interface ScoreCardData {
   title: string;
@@ -527,6 +528,7 @@ export const ScoreCardModal: React.FC<ScoreCardModalProps> = ({ data, onClose })
 
   const handleDownload = () => {
     if (!canvasRef.current) return;
+    trackEvent('scorecard-download', data.title);
     const link = document.createElement('a');
     const cleanTitle = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
     link.download = `PyVerse_ScoreCard_${cleanTitle}.png`;

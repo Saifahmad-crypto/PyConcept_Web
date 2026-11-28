@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 import { recordMissedQuestionId } from '../utils/weakSpots';
+import { trackEvent } from '../utils/analytics';
 import { QUIZ_QUESTIONS } from '../data/curriculumData';
 import { QuizScoreRecord, TopicId, QuizDifficulty } from '../types';
 import { CodeBlock } from './CodeBlock';
@@ -143,6 +144,7 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
     if (currentIdx + 1 >= questions.length) {
       setFinished(true);
       sounds.playLevelUp();
+      trackEvent(`quiz-completed-${topic}`, `Quiz Completed: ${topic}`);
       if (topic !== 'mixed') {
         onRecordQuizResult(topic, score, questions.length);
       }

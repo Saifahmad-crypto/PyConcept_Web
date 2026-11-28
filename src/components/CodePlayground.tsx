@@ -32,6 +32,8 @@ import {
 import { pyodideService, PyodideProgressStatus } from '../workers/pyodideRunner';
 import { CodeExplainerModal } from './studio/CodeExplainerModal';
 import { sounds } from '../utils/soundEffects';
+import { handlePythonEditorKeyDown } from '../utils/pythonEditorHelpers';
+import { trackEvent } from '../utils/analytics';
 
 interface CodePlaygroundProps {
   externalCode?: string | null;
@@ -234,6 +236,7 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
 
   const executeWithStdin = async (stdinLines: string[]) => {
     onRecordSandboxRun?.();
+    trackEvent('sandbox-run', 'CodePlayground Run');
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setMobileTab('output');
     }
@@ -609,6 +612,7 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
                   aria-label="Python code editor"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
+                  onKeyDown={(e) => handlePythonEditorKeyDown(e, code, setCode)}
                   onScroll={(e) => {
                     if (preRef.current) {
                       preRef.current.scrollTop = e.currentTarget.scrollTop;

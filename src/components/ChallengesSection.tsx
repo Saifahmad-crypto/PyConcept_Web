@@ -10,6 +10,7 @@ import {
   Flame,
   Calendar,
   Code2,
+  Bot,
 } from 'lucide-react';
 import { CODING_CHALLENGES } from '../data/curriculumData';
 import { TopicId } from '../types';
@@ -17,12 +18,15 @@ import { runPythonCode } from '../utils/pythonEngine';
 import { getLocalDateKey, computeStreakDays } from '../hooks/useProgress';
 import { CodeBlock } from './CodeBlock';
 import { sounds } from '../utils/soundEffects';
+import { trackEvent } from '../utils/analytics';
+import { handlePythonEditorKeyDown } from '../utils/pythonEditorHelpers';
 
 interface ChallengesSectionProps {
   completedChallenges: string[];
   onCompleteChallenge: (id: string) => void;
   externalChallengeId?: string | null;
   onConsumeExternalChallenge?: () => void;
+  onOpenTutorWithCode?: (code: string) => void;
 }
 
 type ChallengeTopic = Exclude<TopicId, 'basics'>;
@@ -32,6 +36,7 @@ export const ChallengesSection: React.FC<ChallengesSectionProps> = ({
   onCompleteChallenge,
   externalChallengeId,
   onConsumeExternalChallenge,
+  onOpenTutorWithCode,
 }) => {
   const [topicFilter, setTopicFilter] = useState<ChallengeTopic>('conditionals');
   const filteredChallenges = CODING_CHALLENGES.filter((c) => c.topic === topicFilter);
@@ -133,6 +138,7 @@ export const ChallengesSection: React.FC<ChallengesSectionProps> = ({
       output: res.output,
     });
     if (check.passed) {
+      trackEvent('challenge-passed', activeChallenge.id);
       onCompleteChallenge(activeChallenge.id);
     }
   };
@@ -390,7 +396,11 @@ export const ChallengesSection: React.FC<ChallengesSectionProps> = ({
                 onChange={(e) =>
                   setCodeMap((prev) => ({ ...prev, [activeChallenge.id]: e.target.value }))
                 }
-                onKeyDown={handleKeyDown}
+                onKeyDown={(e) =>
+                  handlePythonEditorKeyDown(e, currentCode, (next) =>
+                    setCodeMap((prev) => ({ ...prev, [activeChallenge.id]: next }))
+                  )
+                }
                 spellCheck={false}
                 rows={9}
                 className="w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-[#FBF5F9] focus:outline-none"
@@ -458,6 +468,21 @@ export const ChallengesSection: React.FC<ChallengesSectionProps> = ({
                   )}
                 </div>
                 <p className="mt-1.5 text-[#100303] dark:text-[#f0eaea]">{feedback.message}</p>
+                {!feedback.passed && onOpenTutorWithCode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackEvent('challenge-ask-tutor', activeChallenge.id);
+                      onOpenTutorWithCode(
+                        `# Challenge: ${activeChallenge.title}\n# Error/Feedback: ${feedback.message}\n\n${currentCode}`
+                      );
+                    }}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#E10906] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#c40805]"
+                  >
+                    <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ask AI Tutor Why This Failed
+                  </button>
+                )}
                 {feedback.output && (
                   <pre className="mt-2.5 rounded-xl bg-[#100303] p-3 font-mono text-xs text-emerald-300">
                     Sample Output:{'\n'}

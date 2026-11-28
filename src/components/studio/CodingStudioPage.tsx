@@ -114,6 +114,7 @@ export const CodingStudioPage: React.FC<CodingStudioPageProps> = ({
           onCompleteChallenge={onCompleteChallenge}
           externalChallengeId={externalChallengeId}
           onConsumeExternalChallenge={onConsumeExternalChallenge}
+          onOpenTutorWithCode={onOpenTutorWithCode}
         />
       )}
     </div>
