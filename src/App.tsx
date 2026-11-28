@@ -19,6 +19,7 @@ import { PublicProfileModal, parseProfileCodeFromUrl } from './components/Public
 import { fetchPublicAnnouncement, SiteAnnouncement } from './utils/adminClient';
 import { LevelUpModal } from './components/LevelUpModal';
 import { getLearnerLevel } from './data/ecosystemData';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./components/HomePage').then((m) => ({ default: m.HomePage })));
@@ -499,6 +500,7 @@ export default function App() {
           levelInfo={levelUpData}
           onClose={() => setLevelUpData(null)}
         />
+        <SpeedInsights />
       </div>
     </MotionConfig>
   );

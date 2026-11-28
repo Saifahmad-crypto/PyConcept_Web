@@ -23,6 +23,7 @@ import {
   submitLeaderboardScore,
 } from '../utils/cloudSync';
 import { sounds } from '../utils/soundEffects';
+import { getPublicSiteUrl } from '../utils/siteUrl';
 
 interface CloudSyncAndLeaderboardProps {
   progress: LearningProgress;
@@ -133,7 +134,7 @@ export const CloudSyncAndLeaderboard: React.FC<CloudSyncAndLeaderboardProps> = (
 
   const handleCopyProfileLink = async () => {
     if (!syncCode) return;
-    const url = `https://saifahmad-crypto.github.io/PyConcept_Web/?profile=${encodeURIComponent(syncCode)}`;
+    const url = `${getPublicSiteUrl()}?profile=${encodeURIComponent(syncCode)}`;
     try {
       await navigator.clipboard.writeText(url);
       setProfileCopied(true);

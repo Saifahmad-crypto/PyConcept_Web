@@ -12,6 +12,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { trackEvent } from '../utils/analytics';
+import { getDisplaySiteHost, getPublicSiteUrl } from '../utils/siteUrl';
 
 export interface ScoreCardData {
   title: string;
@@ -514,7 +515,7 @@ export const ScoreCardModal: React.FC<ScoreCardModalProps> = ({ data, onClose })
     ctx.textAlign = 'right';
     ctx.font = '700 12px "JetBrains Mono", monospace';
     ctx.fillStyle = '#E10906';
-    ctx.fillText('saifahmad-crypto.github.io/PyConcept_Web', width - 75, barY + 12);
+    ctx.fillText(getDisplaySiteHost(), width - 75, barY + 12);
     ctx.font = '500 10px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#826E6E';
     ctx.fillText('Scan or visit to verify student performance record', width - 75, barY + 28);
@@ -571,8 +572,9 @@ export const ScoreCardModal: React.FC<ScoreCardModalProps> = ({ data, onClose })
   };
 
   const percent = data ? (data.maxScore > 0 ? Math.round((data.score / data.maxScore) * 100) : 0) : 0;
+  const siteUrl = getPublicSiteUrl();
   const shareText = data
-    ? `🔥 I scored ${data.score}/${data.maxScore} (${percent}%) in ${data.title} on PyVerse! Master Python conditionals & loops through interactive visual learning:\nhttps://saifahmad-crypto.github.io/PyConcept_Web/`
+    ? `🔥 I scored ${data.score}/${data.maxScore} (${percent}%) in ${data.title} on PyVerse! Master Python conditionals & loops through interactive visual learning:\n${siteUrl}`
     : '';
 
   const shareToWhatsApp = () => {
@@ -585,9 +587,7 @@ export const ScoreCardModal: React.FC<ScoreCardModalProps> = ({ data, onClose })
 
   const shareToLinkedIn = () => {
     window.open(
-      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
-        'https://saifahmad-crypto.github.io/PyConcept_Web/'
-      )}`,
+      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(siteUrl)}`,
       '_blank'
     );
   };
