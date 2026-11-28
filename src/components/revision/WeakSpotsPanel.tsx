@@ -29,7 +29,7 @@ export const WeakSpotsPanel: React.FC<WeakSpotsPanelProps> = ({
     const missed = QUIZ_QUESTIONS.filter((q) => missedIds.includes(q.id));
     if (missed.length > 0) return missed;
     // Fallback: tricky edge-case questions so the mode is always useful
-    return QUIZ_QUESTIONS.filter((q) => q.difficulty === 'advanced' || q.difficulty === 'medium').slice(0, 6);
+    return QUIZ_QUESTIONS.filter((q) => q.difficulty === 'Hard' || q.difficulty === 'Medium').slice(0, 6);
   }, [missedIds]);
 
   const isUsingMissed = missedIds.length > 0 && QUIZ_QUESTIONS.some((q) => missedIds.includes(q.id));
@@ -42,7 +42,7 @@ export const WeakSpotsPanel: React.FC<WeakSpotsPanelProps> = ({
       { id: 'loops', label: 'Loops & Iteration', record: quizScores.loops },
     ];
     return rows.map((r) => {
-      const pct = r.record && r.record.total > 0 ? Math.round((r.record.score / r.record.total) * 100) : null;
+      const pct = r.record && r.record.total > 0 ? Math.round((r.record.bestScore / r.record.total) * 100) : null;
       return { ...r, pct };
     });
   }, [quizScores]);
@@ -148,9 +148,16 @@ export const WeakSpotsPanel: React.FC<WeakSpotsPanelProps> = ({
             {currentQ.question}
           </h4>
 
-          {currentQ.codeSnippet && (
-            <div className="mt-3">
-              <CodeBlock code={currentQ.codeSnippet} onOpenInPlayground={onOpenInStudio} />
+          {currentQ.code && (
+            <div className="mt-3 space-y-2">
+              <CodeBlock code={currentQ.code} compact />
+              <button
+                type="button"
+                onClick={() => onOpenInStudio(currentQ.code!)}
+                className="text-xs font-semibold text-[#E10906] hover:underline"
+              >
+                Open in Playground →
+              </button>
             </div>
           )}
 

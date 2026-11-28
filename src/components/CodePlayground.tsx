@@ -619,7 +619,6 @@ export const CodePlayground: React.FC<CodePlaygroundProps> = ({
                       preRef.current.scrollLeft = e.currentTarget.scrollLeft;
                     }
                   }}
-                  onKeyDown={handleKeyDown}
                   spellCheck={false}
                   rows={14}
                   className="relative z-10 h-full min-h-[344px] w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-transparent caret-sky-400 selection:bg-[#E10906]/30 focus:outline-none"
