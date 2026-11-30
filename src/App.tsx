@@ -20,6 +20,7 @@ import { fetchPublicAnnouncement, SiteAnnouncement } from './utils/adminClient';
 import { LevelUpModal } from './components/LevelUpModal';
 import { getLearnerLevel } from './data/ecosystemData';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { MobileBottomNav } from './components/MobileBottomNav';
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./components/HomePage').then((m) => ({ default: m.HomePage })));
@@ -292,7 +293,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="flex-1 bg-[#FBF5F9] dark:bg-[#0f0303]">
+        <main className="flex-1 bg-[#FBF5F9] dark:bg-[#0f0303] pb-16 lg:pb-0">
           <Suspense fallback={<PageFallback />}>
             <motion.div
               key={`${activeSection}-${activeLabTab}-${selectedSimulator ?? 'hub'}`}
@@ -500,6 +501,12 @@ export default function App() {
           levelInfo={levelUpData}
           onClose={() => setLevelUpData(null)}
         />
+        {activeSection !== 'landing' && activeSection !== 'admin' && (
+          <MobileBottomNav
+            activeSection={activeSection}
+            onNavigate={navigateTo}
+          />
+        )}
         <SpeedInsights />
       </div>
     </MotionConfig>
