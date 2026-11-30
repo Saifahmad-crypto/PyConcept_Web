@@ -54,6 +54,7 @@ import { PyVerseLogo } from './PyVerseLogo';
 import { FEEDBACK_FORM_URL } from '../config';
 import { HeroVisual } from './HeroVisual';
 import { SkillOnboardingModal } from './SkillOnboardingModal';
+import { NextStepGuideCard } from './NextStepGuideCard';
 
 interface HomePageProps {
   progress: LearningProgress;
@@ -310,6 +311,15 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* 1.5. SMART NEXT STEP GUIDE */}
+      <NextStepGuideCard
+        progress={progress}
+        onNavigate={onNavigate}
+        onOpenTopic={onOpenTopic}
+        onOpenLabTab={onOpenLabTab}
+        onOpenRevisionTab={onOpenRevisionTab}
+      />
 
       {/* 2. THE PROBLEM — WHY PASSIVE LEARNING FAILS */}
       <section

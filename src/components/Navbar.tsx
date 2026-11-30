@@ -21,6 +21,7 @@ import {
   Moon,
   Volume2,
   VolumeX,
+  ChevronDown,
 } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 import { SectionId, UserPreferences } from '../types';
@@ -92,6 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const { isDark, toggle: toggleDark } = useDarkMode();
   const { lang, isHinglish, toggleLanguage } = useLanguage();
 
@@ -101,6 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     onNavigate(id);
     setMobileOpen(false);
     setPrefsOpen(false);
+    setPracticeOpen(false);
   };
 
   const socialBtn =
@@ -120,37 +123,78 @@ export const Navbar: React.FC<NavbarProps> = ({
           <PyVerseLogo size="md" />
         </button>
 
-        {/* Zone 2: Primary Single-Line Navigation */}
+        {/* Zone 2: Clean Desktop Navigation (Games & Revision grouped under Practice) */}
         <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-0.5 2xl:gap-1">
-          {NAV_ITEM_IDS.map((item) => {
+          {NAV_ITEM_IDS.filter((item) => item.id !== 'games' && item.id !== 'revision').map((item) => {
             const Icon = item.icon;
             const isActive = item.matchSections
               ? item.matchSections.includes(activeSection)
               : activeSection === item.id;
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNav(item.id)}
-                className={`relative inline-flex items-center gap-1.5 rounded-lg px-2 2xl:px-2.5 py-1.5 text-xs 2xl:text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E10906] ${
-                  isActive
-                    ? 'bg-[#FFF1F1] dark:bg-[#2a0808] font-semibold text-[#100303] dark:text-[#f0eaea]'
-                    : 'text-[#8A8585] dark:text-[#9a8585] hover:bg-[#F1EEEE] dark:hover:bg-[#1a0808] hover:text-[#100303] dark:hover:text-[#f0eaea]'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <Icon
-                  className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#E10906]' : 'text-[#8A8585] dark:text-[#9a8585]'}`}
-                  aria-hidden="true"
-                />
-                <span>{t(lang, item.key)}</span>
-                {isActive && (
-                  <span
+              <React.Fragment key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => handleNav(item.id)}
+                  className={`relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs 2xl:text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E10906] ${
+                    isActive
+                      ? 'bg-[#FFF1F1] dark:bg-[#2a0808] font-semibold text-[#100303] dark:text-[#f0eaea]'
+                      : 'text-[#8A8585] dark:text-[#9a8585] hover:bg-[#F1EEEE] dark:hover:bg-[#1a0808] hover:text-[#100303] dark:hover:text-[#f0eaea]'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#E10906]' : 'text-[#8A8585] dark:text-[#9a8585]'}`}
                     aria-hidden="true"
-                    className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-[#E10906]"
                   />
+                  <span>{t(lang, item.key)}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-[#E10906]"
+                    />
+                  )}
+                </button>
+
+                {item.id === 'studio' && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setPracticeOpen((v) => !v)}
+                      aria-expanded={practiceOpen}
+                      className={`relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs 2xl:text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E10906] ${
+                        activeSection === 'games' || activeSection === 'revision' || activeSection === 'quiz'
+                          ? 'bg-[#FFF1F1] dark:bg-[#2a0808] font-semibold text-[#100303] dark:text-[#f0eaea]'
+                          : 'text-[#8A8585] dark:text-[#9a8585] hover:bg-[#F1EEEE] dark:hover:bg-[#1a0808] hover:text-[#100303] dark:hover:text-[#f0eaea]'
+                      }`}
+                    >
+                      <Gamepad2 className="h-3.5 w-3.5 shrink-0 text-[#E10906]" aria-hidden="true" />
+                      <span>Practice</span>
+                      <ChevronDown className={`h-3 w-3 transition-transform ${practiceOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {practiceOpen && (
+                      <div className="absolute left-0 top-10 z-50 w-48 rounded-xl border border-[#E5DFDF] dark:border-[#3a1a1a] bg-white dark:bg-[#140505] p-1.5 shadow-xl">
+                        <button
+                          type="button"
+                          onClick={() => handleNav('games')}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#100303] dark:text-[#f0eaea] hover:bg-[#FFF1F1] dark:hover:bg-[#2a0808]"
+                        >
+                          <Gamepad2 className="h-3.5 w-3.5 text-[#E10906]" />
+                          {t(lang, 'nav.games')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleNav('revision')}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#100303] dark:text-[#f0eaea] hover:bg-[#FFF1F1] dark:hover:bg-[#2a0808]"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 text-[#E10906]" />
+                          {t(lang, 'nav.revision')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
-              </button>
+              </React.Fragment>
             );
           })}
         </nav>
