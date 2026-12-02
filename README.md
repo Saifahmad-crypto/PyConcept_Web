@@ -2,14 +2,16 @@
 
 # PyVerse — Think. Code. Experiment.
 
-**An Interactive Visual Python Learning Universe for 1st-Year Engineering Students & Beginners.**
+**An Interactive Visual Python Learning Universe for Engineering Students & Beginners.**  
+*Originally created for the PyConcept Challenge and scaled into a full-stack, zero-setup Python learning platform.*
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-E10906?style=for-the-badge)](https://saifahmad-crypto.github.io/PyConcept_Web/)
+[![Live on Vercel](https://img.shields.io/badge/Live_App-Vercel-E10906?style=for-the-badge&logo=vercel)](https://pyversesaif.vercel.app/)
+[![GitHub Pages Mirror](https://img.shields.io/badge/Mirror-GitHub_Pages-100303?style=for-the-badge&logo=github)](https://saifahmad-crypto.github.io/PyConcept_Web/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
 <br />
 
-<img src="src/assets/images/hero_pyverse_workspace_1795678622030.webp" alt="PyVerse Workspace" width="880" />
+<img src="public/og-image.png" alt="PyVerse — Think. Code. Experiment." width="880" />
 
 </div>
 
@@ -17,66 +19,83 @@
 
 ## Live App
 
-**[https://saifahmad-crypto.github.io/PyConcept_Web/](https://saifahmad-crypto.github.io/PyConcept_Web/)** — Runs 100% in your browser with zero Python installation required.
+- **Primary (Vercel):** **[https://pyversesaif.vercel.app/](https://pyversesaif.vercel.app/)**
+- **Mirror (GitHub Pages):** **[https://saifahmad-crypto.github.io/PyConcept_Web/](https://saifahmad-crypto.github.io/PyConcept_Web/)**
+
+Runs 100% in your browser (desktop & mobile) with zero Python installation required and offline PWA support.
 
 ---
 
-## Features
+## Key Features
 
-- **15+ Live Simulators (2D & 3D):** Watch Python code drive real-world systems in real time — Traffic Signal, ATM Decision, Smart AC, Multi-Floor Elevator, Cash Counter, Parking Scanner, FizzBuzz, Grade Calculator, and more — toggle between crisp 2D dashboards and interactive 3D scenes.
-- **150+ Interactive Quizzes:** B.Tech semester & GATE-style MCQs across Basics, Conditionals, and Loops with difficulty filters (`Easy`, `Medium`, `Hard`), 30s Timed Mode, Mixed Sprints, and Wrong-Answer Review.
-- **60+ Lab Coding Challenges:** Hands-on programming problems verified against automated test cases (including boundary & edge cases) with solution insights.
-- **30+ Bug Hunt Challenges:** Spot and fix syntax, indentation, off-by-one, wrong operator, `elif` order, `break`/`continue`, and infinite-loop bugs.
-- **Mini-Games & Escape Vaults:** Practice logic through interactive mini-games and multi-room Python Code Vault Escape Rooms.
-- **Coding Studio & Visual Labs:** Write and run real Python in the browser (Fast Engine + Pyodide), explore variable memory references, step through line-by-line execution, and build live SVG flowcharts.
-- **Offline-Ready PWA:** Installable as a Progressive Web App; core lessons, simulators, quizzes, and challenges work offline.
-- **Bilingual (English + Hinglish):** Instant **EN / हिंग्लिश** toggle across the landing page and learning workspace.
-- **XP, Streaks & Certificates:** Track daily streaks, earn XP, and generate verifiable completion certificates.
+### Learning & Interactive Labs
+- **2D & 3D Hardware Simulators:** Watch Python code drive real-world systems in real time — Traffic Signal, Smart AC, ATM Decision, Multi-Floor Elevator, Cash Counter, Parking Scanner, FizzBuzz, Grade Calculator, and more — powered by Three.js & React Three Fiber.
+- **In-Browser Python Studio:** Dual runtime (Instant AST Engine + real Pyodide WebAssembly Python), interactive `input()` terminal prompts, smart Python auto-indent, and a **Step-by-Step Dry Run Variable Tracer**.
+- **21 Structured Lessons & Visual Labs:** Interactive memory explorer, live SVG flowchart builder, and bilingual **EN / हिंग्लिश** toggle.
+
+### Practice, AI & Smart Revision
+- **Adaptive AI Python Tutor:** Secured Gemini API behind a custom Cloudflare Worker proxy (`workers/tutor-proxy`) with progressive hints and **1-click "Ask AI Tutor Why This Failed"** debugging inside Coding Challenges.
+- **150+ Verified Quizzes:** B.Tech semester & GATE-style MCQs across Basics, Conditionals, and Loops with diagnostic **"Why was my option wrong?"** feedback, 30s Timed Mode, and Mixed Sprints.
+- **Fix My Weak Spots:** Automatically queues missed quiz questions into a targeted repair deck until mastered.
+- **60+ Coding Challenges & 30+ Bug Hunts:** Verified against automated test cases alongside Mini-Games and multi-room **Python Escape Vaults**.
+
+### Engagement, Cloud Sync & Admin
+- **30-Second Skill Check & Next Step Guide:** Smart onboarding placement + dynamic "Your Next Step" recommendation card.
+- **Cloud Progress Sync & Public Profiles:** Zero-login cross-device sync via Cloudflare KV (`PV-XXXX-XXXX` sync codes) and shareable **Verified Public Learner Profile** links (`?profile=...`).
+- **Live Weekly XP Leaderboard & Scorecards:** Global weekly rankings, Level-Up celebration modals, Web Audio sound effects, and downloadable **1200×675 Verified Scorecard PNGs** with 1-click WhatsApp, 𝕏, and LinkedIn sharing.
+- **Server-Verified Admin Portal (`#/admin`):** HMAC-SHA256 protected dashboard for moderating the Weekly Leaderboard, managing Cloud Sync backups, monitoring AI/KV health, and publishing live site announcement banners.
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React 19, TypeScript, Vite
-- **Styling & Motion:** Tailwind CSS v4, Motion (`motion/react`), Lucide Icons
-- **3D Visualization:** Three.js, `@react-three/fiber`, `@react-three/drei`
-- **Python Runtimes:** Custom Fast Execution Engine (AST/trace) + Pyodide (in-browser WebAssembly Python)
-- **Offline Support:** `vite-plugin-pwa` (Workbox)
-- **AI Tutor Proxy:** Cloudflare Worker (`workers/tutor-proxy`) + `@google/genai`
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4
+- **3D & Motion:** Three.js, `@react-three/fiber`, `@react-three/drei`, Motion (`motion/react`), Lucide Icons
+- **Python Runtimes:** Custom AST/Trace Engine + Pyodide (WebAssembly Python)
+- **Backend & Storage:** Cloudflare Workers + Cloudflare KV (`PYVERSE_DATA`) + Gemini API (`gemini-3.8-flash`)
+- **Hosting, PWA & Analytics:** Vercel, GitHub Pages, `vite-plugin-pwa`, Vercel Speed Insights, GoatCounter
 
 ---
 
-## Local Setup
+## Local Setup & Verification
 
 **Prerequisites:** Node.js (v20+)
 
 ```bash
 # 1. Install dependencies
-npm install
+npm install --legacy-peer-deps
 
-# 2. Start the development server
+# 2. Start development server
 npm run dev
 
-# 3. Verify all quizzes, challenges & bug hunts
+# 3. TypeScript check
+npm run lint
+
+# 4. Verify all 60 challenges, 60 quizzes & 30 bug hunts
 npm run verify:content
 
-# 4. Build for production
+# 5. Build for production
 npm run build
+
+# 6. Run automated smoke tests (Python engine, curriculum, dist assets & live Worker)
+npm run test:smoke
 ```
 
 ---
 
-## AI Tutor Proxy Setup (`workers/tutor-proxy`)
+## Cloudflare Worker Backend (`workers/tutor-proxy`)
 
-To keep your `GEMINI_API_KEY` secure on the server side instead of exposing it in the browser, PyVerse uses a lightweight Cloudflare Worker proxy in [`workers/tutor-proxy`](workers/tutor-proxy):
+All sensitive keys and admin credentials live exclusively in Cloudflare Worker Secrets (never in client code):
 
 ```bash
 cd workers/tutor-proxy
 npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put ADMIN_PASSCODE
+npx wrangler secret put ADMIN_TOKEN_SECRET
 npx wrangler deploy
 ```
 
-Then set `VITE_TUTOR_PROXY_URL` to your deployed Worker URL (e.g., `https://pyverse-tutor-proxy.your-subdomain.workers.dev`) in your `.env.local` or GitHub Actions environment variables.
+Set `VITE_TUTOR_PROXY_URL` in `.env.local` if using a custom Worker URL.
 
 ---
 
